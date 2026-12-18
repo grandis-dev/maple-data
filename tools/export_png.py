@@ -3,8 +3,11 @@ the client's Data folder) as plain PNG files, the game's own bytes:
   data/job/<race>/<job>/<skill id>.png      race and job as ymir_data (tools/build.py: RACE_BLOCK, job_of), lower case
   data/item/<category>/<item id>.png        category = item id // 10000, 4 digits (0202 = Item/Consume/0202.img);
                                             equipment too (Character.wz: 0100 = Cap, 0104 = Coat, ...)
+  data/ui/jewel/<name>.png                   the jewel sockets drawn on an item icon (UI/UISeasonalWorldEquip.img/JewelIcon:
+                                            icon_<colour>_0 frame, icon_<colour>_1 gem, socket_0/1, slotback, tooltipback),
+                                            from raw/ui/JewelIcon_*.png (DataExport ... raw/ui find UI jewelicon UISeasonalWorldEquip)
 1x1 placeholder icons are skipped. python tools/export_png.py"""
-import base64, json, os, shutil, struct, sys
+import base64, glob, json, os, shutil, struct, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 YD = os.path.join(os.path.dirname(ROOT), "ymir_scripts", "ymir_data")
@@ -43,6 +46,14 @@ def main():
                 f.write(b)
             n[kind] += 1
             size += len(b)
+    ui = 0
+    for f in sorted(glob.glob(os.path.join(YD, "raw", "ui", "JewelIcon_*.png"))):
+        name = os.path.basename(f)[len("JewelIcon_"):].lower()
+        p = os.path.join(OUT, "ui", "jewel", name)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        shutil.copyfile(f, p)
+        ui += 1
+    print("ui %d" % ui)
     print("skills %d, items %d, equips %d, skipped %d; %.1f MB" % (n["skill"], n["item"], n["equip"], n["skipped"],
                                                                    size / 1048576))
 
