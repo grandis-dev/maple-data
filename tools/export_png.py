@@ -1,7 +1,8 @@
-"""Write the icons of ../ymir_scripts/ymir_data/raw/{skills,items}.jsonl (made by ymir_data's tools/DataExport from
+"""Write the icons of ../ymir_scripts/ymir_data/raw/{skills,items,equips}.jsonl (made by ymir_data's tools/DataExport from
 the client's Data folder) as plain PNG files, the game's own bytes:
   data/job/<race>/<job>/<skill id>.png      race and job as ymir_data (tools/build.py: RACE_BLOCK, job_of), lower case
-  data/item/<category>/<item id>.png        category = item id // 10000, 4 digits (0202 = Item/Consume/0202.img)
+  data/item/<category>/<item id>.png        category = item id // 10000, 4 digits (0202 = Item/Consume/0202.img);
+                                            equipment too (Character.wz: 0100 = Cap, 0104 = Coat, ...)
 1x1 placeholder icons are skipped. python tools/export_png.py"""
 import base64, json, os, shutil, struct, sys
 
@@ -20,9 +21,9 @@ def png_size(b):
 def main():
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)
-    n = {"skill": 0, "item": 0, "skipped": 0}
+    n = {"skill": 0, "item": 0, "equip": 0, "skipped": 0}
     size = 0
-    for kind, fn in (("skill", "skills.jsonl"), ("item", "items.jsonl")):
+    for kind, fn in (("skill", "skills.jsonl"), ("item", "items.jsonl"), ("equip", "equips.jsonl")):
         for line in open(os.path.join(YD, "raw", fn), encoding="utf-8"):
             d = json.loads(line)
             if not d.get("icon"):
@@ -42,7 +43,8 @@ def main():
                 f.write(b)
             n[kind] += 1
             size += len(b)
-    print("skills %d, items %d, skipped %d; %.1f MB" % (n["skill"], n["item"], n["skipped"], size / 1048576))
+    print("skills %d, items %d, equips %d, skipped %d; %.1f MB" % (n["skill"], n["item"], n["equip"], n["skipped"],
+                                                                   size / 1048576))
 
 
 if __name__ == "__main__":
