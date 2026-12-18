@@ -1,0 +1,49 @@
+"""Write the icons of ../ymir_scripts/ymir_data/raw/{skills,items}.jsonl (made by ymir_data's tools/DataExport from
+the client's Data folder) as plain PNG files, the game's own bytes:
+  data/job/<race>/<job>/<skill id>.png      race and job as ymir_data (tools/build.py: RACE_BLOCK, job_of), lower case
+  data/item/<category>/<item id>.png        category = item id // 10000, 4 digits (0202 = Item/Consume/0202.img)
+1x1 placeholder icons are skipped. python tools/export_png.py"""
+import base64, json, os, shutil, struct, sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+YD = os.path.join(os.path.dirname(ROOT), "ymir_scripts", "ymir_data")
+sys.path.insert(0, os.path.join(YD, "tools"))
+from build import race_of, job_of  # noqa: E402
+
+OUT = os.path.join(ROOT, "data")
+
+
+def png_size(b):
+    return struct.unpack(">II", b[16:24])
+
+
+def main():
+    if os.path.isdir(OUT):
+        shutil.rmtree(OUT)
+    n = {"skill": 0, "item": 0, "skipped": 0}
+    size = 0
+    for kind, fn in (("skill", "skills.jsonl"), ("item", "items.jsonl")):
+        for line in open(os.path.join(YD, "raw", fn), encoding="utf-8"):
+            d = json.loads(line)
+            if not d.get("icon"):
+                continue
+            b = base64.b64decode(d["icon"])
+            if b[:8] != b"\x89PNG\r\n\x1a\n" or png_size(b) == (1, 1):
+                n["skipped"] += 1
+                continue
+            i = d["id"]
+            if kind == "skill":
+                j = job_of(i)
+                p = os.path.join(OUT, "job", race_of(j).lower(), str(j), "%d.png" % i)
+            else:
+                p = os.path.join(OUT, "item", "%04d" % (i // 10000), "%d.png" % i)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "wb") as f:
+                f.write(b)
+            n[kind] += 1
+            size += len(b)
+    print("skills %d, items %d, skipped %d; %.1f MB" % (n["skill"], n["item"], n["skipped"], size / 1048576))
+
+
+if __name__ == "__main__":
+    main()
